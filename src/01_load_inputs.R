@@ -493,8 +493,13 @@ load_inputs <- function(scenario, bea_io_level_override = NULL,
   if (is.null(gtap_data$etr_increase)) {
     stop('GTAP mtax-based etr_increase not found in GTAP data')
   }
-  inputs$etr_increase <- gtap_data$etr_increase
-  inputs$mtax_data <- gtap_data$mtax_data
+  # GTAP applies the tms shock to its own base-data tariff, so restate the
+  # rate increase on the tracker baseline the shock was built from.
+  inputs$mtax_data <- rebase_mtax_etr_increase(gtap_data$mtax_data,
+                                               inputs$baseline_levels_matrix)
+  inputs$etr_increase <- inputs$mtax_data$etr_increase
+  message(sprintf('    - etr_increase restated on tracker baseline: %.4f%% (GTAP base data: %.4f%%)',
+                  inputs$etr_increase * 100, inputs$mtax_data$etr_increase_gtap_base * 100))
 
   # NVPP adjustment factors (for post-substitution price calculation)
   if (is.null(gtap_data$nvpp_adjustment)) {

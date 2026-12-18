@@ -35,6 +35,10 @@ GTAP_HEADERS <- list(
   ppriv = '0036'      # Aggregate private consumption price by region (9 values)
 )
 
+# Smallest change in the power of the tariff (1 + rate) treated as a shock when
+# restating GTAP tariff revenue; shocks are written to 0.1 percent (1e-3).
+TMS_POWER_CHANGE_TOL <- 1e-4
+
 # Header mappings from .slc file (updated/level values)
 GTAP_SLC_HEADERS <- list(
   viws = 'u028',           # VALIMPORTS - imports by [comm, src, dst] (65 x 9 x 9)
@@ -459,9 +463,12 @@ extract_nvpp_adjustment <- function(slc, commodities, sector_mapping,
 #' This uses total imports (including services) as the denominator.
 #'
 #' @param slc Parsed .slc HAR object
+#' @param regions Character vector of region names
+#' @param commodities Character vector of commodity names
 #' @param target_region Index of destination region (default 1 = USA)
-#' @return List with mtax_scenario, mtax_baseline, imports_scenario, imports_baseline, etr_increase
-extract_mtax_etr_increase <- function(slc, target_region = 1) {
+#' @return List with mtax_scenario, mtax_baseline, imports_scenario, imports_baseline,
+#'   etr_increase, and flows (the same four values by gtap_code x partner)
+extract_mtax_etr_increase <- function(slc, regions, commodities, target_region = 1) {
 
   # Get scenario mtax (tariff revenue)
   if (is.null(slc[[GTAP_SLC_HEADERS$mtax]])) {
@@ -498,7 +505,18 @@ extract_mtax_etr_increase <- function(slc, target_region = 1) {
   # Calculate etr_increase
   etr_increase <- etr_scenario - etr_baseline
 
+  # Per-flow detail [commodity x source] for rebase_mtax_etr_increase()
+  flows <- tidyr::expand_grid(partner = tolower(trimws(regions)),
+                       gtap_code = tolower(trimws(commodities))) %>%
+    mutate(
+      mtax_baseline = as.vector(mtax_baseline_full[, , target_region]),
+      imports_baseline = as.vector(viws_baseline_full[, , target_region]),
+      mtax_scenario = as.vector(mtax_scenario_full[, , target_region]),
+      imports_scenario = as.vector(viws_scenario_full[, , target_region])
+    )
+
   return(list(
+    flows = flows,
     mtax_scenario = mtax_scenario,
     mtax_baseline = mtax_baseline,
     imports_scenario = imports_scenario,
@@ -507,6 +525,66 @@ extract_mtax_etr_increase <- function(slc, target_region = 1) {
     etr_baseline = etr_baseline,
     etr_increase = etr_increase
   ))
+}
+
+#' Restate GTAP's tariff-revenue rate increase on the tracker baseline
+#'
+#' The tms shock is the rate change divided by the tracker's baseline power of
+#' the tariff (write_shocks() in 00a_prepare_rate_inputs.R), but GTAP applies it
+#' to its own base-data tariff, which predates the tracker baseline. GTAP's
+#' post-simulation tariff revenue therefore records a rate increase of
+#' delta * (1 + gtap_base) / (1 + tracker_base) on each flow, not delta. This
+#' recovers delta from the realised change in the power of the tariff and
+#' rebuilds scenario revenue as post-simulation imports x (GTAP base rate +
+#' delta), so the rate increase that revenue consumes is in percentage points
+#' of the policy change while GTAP still supplies the import response.
+#'
+#' @param mtax_data Output of extract_mtax_etr_increase()
+#' @param baseline_levels_matrix Tracker baseline rates: gtap_code + one column
+#'   per partner, in percent
+#' @return mtax_data with etr_increase / etr_scenario / mtax_scenario restated;
+#'   the unadjusted GTAP figure is kept as etr_increase_gtap_base
+rebase_mtax_etr_increase <- function(mtax_data, baseline_levels_matrix) {
+
+  tracker_baseline <- baseline_levels_matrix %>%
+    tidyr::pivot_longer(-gtap_code, names_to = 'partner', values_to = 'tracker_baseline_pct') %>%
+    mutate(gtap_code = tolower(gtap_code), partner = tolower(partner))
+
+  # Flows with no post-simulation trade carry no revenue.
+  traded <- mtax_data$flows %>% filter(imports_scenario > 0)
+  if (any(traded$imports_baseline <= 0)) {
+    stop('GTAP reports post-simulation imports on a flow with no baseline imports')
+  }
+
+  traded <- traded %>%
+    left_join(tracker_baseline, by = c('gtap_code', 'partner')) %>%
+    mutate(
+      gtap_base_rate = mtax_baseline / imports_baseline,
+      power_change = (1 + mtax_scenario / imports_scenario) / (1 + gtap_base_rate) - 1
+    )
+
+  # Services and US-sourced flows have no tracker baseline rate and are never
+  # shocked; a shocked flow without one cannot be restated.
+  shocked_no_baseline <- traded %>%
+    filter(is.na(tracker_baseline_pct), abs(power_change) > TMS_POWER_CHANGE_TOL)
+  if (nrow(shocked_no_baseline) > 0) {
+    stop(sprintf('%d shocked GTAP flow(s) have no tracker baseline rate, e.g. %s from %s',
+                 nrow(shocked_no_baseline), shocked_no_baseline$gtap_code[1],
+                 shocked_no_baseline$partner[1]))
+  }
+
+  traded <- traded %>%
+    mutate(rate_increase = if_else(is.na(tracker_baseline_pct), 0,
+                                   power_change * (1 + tracker_baseline_pct / 100)))
+
+  mtax_scenario <- sum(traded$imports_scenario * (traded$gtap_base_rate + traded$rate_increase))
+  etr_scenario <- mtax_scenario / mtax_data$imports_scenario
+
+  mtax_data$etr_increase_gtap_base <- mtax_data$etr_increase
+  mtax_data$mtax_scenario <- mtax_scenario
+  mtax_data$etr_scenario <- etr_scenario
+  mtax_data$etr_increase <- etr_scenario - mtax_data$etr_baseline
+  return(mtax_data)
 }
 
 #' Read GTAP solution with VIWS
@@ -547,7 +625,7 @@ read_gtap_full <- function(sol_path, slc_path, sl4_path, sector_mapping) {
   # ---- Extract .slc data ----
   result$viws <- extract_viws(slc, regions, commodities, target_region = 1)
   # Calculate etr_increase from mtax
-  mtax_data <- extract_mtax_etr_increase(slc, target_region = 1)
+  mtax_data <- extract_mtax_etr_increase(slc, regions, commodities, target_region = 1)
   result$etr_increase <- mtax_data$etr_increase
   result$mtax_data <- mtax_data
 
