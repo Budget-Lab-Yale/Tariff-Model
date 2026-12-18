@@ -45,7 +45,7 @@ noncompliance:
   eta_file: 'tracker_actual_2026-11-01-13/eta_by_partner_gtap.csv'
 
 substitution:
-  alpha_file: 'tracker_actual_2026-11-01-13/alpha/alpha_parameters.csv'
+  alpha_file: 'tracker_actual_2026-11-01-13_tms_power/alpha/alpha_parameters.csv'  # re-fitted on power-of-tariff tms shocks (PR #21)
   commodity_passthrough_file: 'resources/calibration/gtap_commodity_sectors.csv'
 
 calibration:
