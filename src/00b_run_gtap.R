@@ -128,6 +128,74 @@ if (!file.exists(gtap_config$gtap_executable)) {
 }
 
 
+#' Read GTAP's base-data tariff rates on US exports
+#'
+#' @param gtap_data_dir Directory holding basedata.har
+#' @return Tibble: gtap_code, partner (destination region), gtap_base_rate
+#'   (fraction; VMSB / VCIF - 1, and 0 where the base data has no trade)
+read_gtap_base_tariffs_on_us_exports <- function(gtap_data_dir) {
+  basedata <- HARr::read_har(file.path(gtap_data_dir, 'basedata.har'))
+  if (is.null(basedata$vmsb) || is.null(basedata$vcif)) {
+    stop('basedata.har is missing the vmsb / vcif headers')
+  }
+  vmsb <- basedata$vmsb[, 'usa', ]
+  vcif <- basedata$vcif[, 'usa', ]
+  expand_grid(partner = colnames(vcif), gtap_code = rownames(vcif)) %>%
+    mutate(gtap_base_rate = if_else(as.vector(vcif) > 0,
+                                    as.vector(vmsb) / as.vector(vcif) - 1, 0))
+}
+
+#' Cap negative retaliation shocks at GTAP's zero-tariff bound
+#'
+#' Interim safeguard. Retaliation shocks are still percentage-point changes
+#' measured from the partner's 2025-01-01 tariff, while GTAP applies them to the
+#' power of its own (2017) base tariff. A cut larger than GTAP's base tariff
+#' turns it into an import subsidy (UK beef: 24.6% -> -46.8%, US exports up
+#' 500-fold). Until the shocks are restated with partners' 2025-01-01 levels,
+#' no shock may take GTAP's tariff on US goods below zero:
+#'   shock >= -100 * g0 / (1 + g0).
+#'
+#' @param retaliation_lines Lowercased 'shock tms("c","usa","d") = x;' lines
+#' @param gtap_base_tariffs Output of read_gtap_base_tariffs_on_us_exports()
+#' @return The lines with capped values; lines capped to zero are dropped
+cap_retaliation_shocks <- function(retaliation_lines, gtap_base_tariffs) {
+
+  parsed <- str_match(retaliation_lines,
+                      '^shock tms\\("(\\w+)","usa","(\\w+)"\\) = (-?[0-9.]+);$')
+  if (anyNA(parsed[, 1])) {
+    stop('Unrecognised retaliation shock line: ', retaliation_lines[is.na(parsed[, 1])][1])
+  }
+  shocks <- tibble(gtap_code = parsed[, 2], partner = parsed[, 3],
+                   shock = as.numeric(parsed[, 4])) %>%
+    left_join(gtap_base_tariffs, by = c('gtap_code', 'partner'))
+  if (anyNA(shocks$gtap_base_rate)) {
+    missing <- filter(shocks, is.na(gtap_base_rate))
+    stop(sprintf('Retaliation shock on a flow not in the GTAP base data: %s to %s',
+                 missing$gtap_code[1], missing$partner[1]))
+  }
+
+  # Round the bound toward zero so the written value never crosses it.
+  shocks <- shocks %>%
+    mutate(zero_tariff_bound = ceiling(-100 * gtap_base_rate / (1 + gtap_base_rate) * 100) / 100,
+           capped = shock < zero_tariff_bound,
+           shock_sent = if_else(capped, zero_tariff_bound, shock) + 0)  # + 0: no negative zero
+
+  if (any(shocks$capped)) {
+    message(sprintf('  Capped %d negative retaliation shock(s) at GTAP\'s zero-tariff bound:',
+                    sum(shocks$capped)))
+    shocks %>% filter(capped) %>%
+      pwalk(function(gtap_code, partner, shock, gtap_base_rate, shock_sent, ...) {
+        message(sprintf('    %s to %s: %.2f -> %.2f (GTAP base tariff %.2f%%)',
+                        gtap_code, partner, shock, shock_sent, 100 * gtap_base_rate))
+      })
+  }
+
+  shocks %>%
+    filter(shock_sent != 0) %>%
+    transmute(line = sprintf('shock tms("%s","usa","%s") = %.2f;', gtap_code, partner, shock_sent)) %>%
+    pull(line)
+}
+
 #' Run GTAP model for a scenario
 #'
 #' Generates a CMF file from template + shocks and executes gtapv7.exe
@@ -219,7 +287,8 @@ run_gtap <- function(scenario, include_retaliation = TRUE,
     retaliation <- read_lines(retaliation_file) %>%
       str_subset('^[^#]') %>%
       str_subset('^\\s*$', negate = TRUE) %>%
-      str_to_lower()
+      str_to_lower() %>%
+      cap_retaliation_shocks(read_gtap_base_tariffs_on_us_exports(gtap_data))
     tariff_shocks <- c(tariff_shocks, retaliation)
     message('  Including retaliation shocks')
   }
