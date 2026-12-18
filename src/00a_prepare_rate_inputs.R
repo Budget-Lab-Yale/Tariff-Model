@@ -14,6 +14,8 @@
 #   gtap_levels_by_sector_country.csv   GTAP-sector x partner, levels (pp)
 #   bea_deltas_by_commodity.csv         BEA commodity, delta (fraction)
 #   shocks.txt                          GTAP shock commands at gtap_reference_date
+#                                       (tms: % change in the power of the tariff,
+#                                       = delta / (1 + baseline rate))
 # Plus output/<scenario>/baseline/gtap_levels_by_sector_country.csv (static).
 #
 # Aggregation logic:
@@ -530,18 +532,29 @@ to_sector_country_wide <- function(long_df, value_col) {
 
 #' Write GTAP shock commands for the reference date (ported from write_shock_commands)
 #'
-#' @param partner_gtap Long frame for the reference date (partner, gtap_code, etr)
+#' GTAP's tms is the percent change in the POWER of the tariff (1 + rate), not a
+#' percentage-point change in the rate. The shock is therefore the rate change
+#' divided by the baseline power, where the baseline is the tracker's
+#' baseline_date rate (level - etr): a move from 20% to 30% is +8.3, not +10.
+#'
+#' @param partner_gtap Long frame for the reference date (partner, gtap_code,
+#'   etr = rate change, level = all-in scenario rate; both fractions)
 #' @param output_path File to write
 write_shocks <- function(partner_gtap, output_path) {
+
+  if (!all(c('etr', 'level') %in% names(partner_gtap))) {
+    stop('write_shocks() needs both etr (rate change) and level (all-in rate) columns')
+  }
 
   shock_commands <- partner_gtap %>%
     mutate(
       partner_fmt = PARTNER_SHOCK_LABEL[partner],
-      etr_pct = round(etr * 100, 1)
+      baseline_power = 1 + level - etr,
+      tms_pct = round(100 * etr / baseline_power, 1)
     ) %>%
-    filter(etr_pct != 0, !is.na(gtap_code)) %>%
+    filter(tms_pct != 0, !is.na(gtap_code)) %>%
     arrange(match(partner_fmt, PARTNER_ORDER_SHOCKS), gtap_code) %>%
-    mutate(command = sprintf('Shock tms("%s","%s","USA") = %.1f;', gtap_code, partner_fmt, etr_pct))
+    mutate(command = sprintf('Shock tms("%s","%s","USA") = %.1f;', gtap_code, partner_fmt, tms_pct))
 
   con <- file(output_path, 'w')
   for (p in PARTNER_ORDER_SHOCKS) {
