@@ -123,6 +123,60 @@ sbatch gempack_linux/run_model.sbatch my_scenario --write-local   # publish to s
 Working artifacts land in `output/<scenario>/` (gitignored): `results/*.csv`, the
 GTAP solution under `gtap/`, the rate inputs under `rate_inputs/`.
 
+## Building the GTAP database (FlexAgg)
+
+The aggregated database GTAP reads (`basedata.har`, `default.prm`, `sets.har`
+in `gtap_data_dir`) can be rebuilt on the cluster from a GTAP FlexAgg package,
+instead of with GTAPAgg on a Windows laptop. The aggregation (65 sectors x 9
+regions x 8 endowments) is defined by a tracked mapping file:
+
+- `resources/gtap/flexagg/gtap12_tbl9_65x9.txt` — GTAP 12 (163 regions; the four
+  countries new in GTAP 12 go to ROW)
+- `resources/gtap/flexagg/gtap11_tbl9_65x9.txt` — GTAP 11 (160 regions), for
+  rebuilding or cross-checking the current database
+
+Both reproduce the region mapping of `gtap11a_tariffs_FINAL_EUJPUKFTROW.agg`,
+the GTAPAgg file behind the production GTAP 11 database. Region order in the
+mapping's `AREG` list fixes the order of `REG` in `sets.har`; keep USA first.
+
+```
+export GTAP_WINE_SIF=/.../gempack_linux/wine.sif      # same image bin/gtapv7 uses
+export WINEPREFIX=/.../gempack_linux/wineprefix       # your own prefix
+./build_gtap_database.sh \
+  /.../raw_data/GTAP/GTAP12/FlexAgg/GTAP_12_Data_Base/flexAgg12a_23.zip \
+  resources/gtap/flexagg/gtap12_tbl9_65x9.txt \
+  /.../gempack_linux/data/gtap12a_2023_tbl9
+# all-reference-year packages hold one zip per year; name it as a 4th argument:
+./build_gtap_database.sh .../flexAgg11aAY43593.zip \
+  resources/gtap/flexagg/gtap11_tbl9_65x9.txt .../gtap11a_2017_tbl9 flexAgg11a17.zip
+```
+
+It takes well under a minute on one core and writes the three model files, the
+full FlexAgg output, the run log, and `provenance.txt` (source zip and mapping
+checksums, GTAP release stamp). Keep the output outside the repo: GTAP data is
+licensed. To use a database, point `gtap_data_dir` in `config/gtap_config.yaml`
+at it.
+
+**Validated (2026-12-22).** The FlexAgg build of GTAP 11 2017 matches the
+production GTAPAgg build: `basedata.har` values are identical (the natural
+resource endowment is labelled `natlres` instead of `natres`; nothing in the
+model reads that name); `default.prm` differs only in how ESUBVA, INCPAR and
+SUBPAR are aggregated (under 1%), plus the extra headers ESMS/ESPF that
+`gtapv7.tab` does not read. Solving the 2026-06-25 tracker shocks on both gives
+real GDP changes within 0.00004 points and sector output within 0.03 points.
+
+**After switching databases**, regenerate the two GTAP baseline resources from
+any solution on the new database (pre-simulation values do not depend on the
+shocks), then recalibrate eta/alpha (`calibrate.R`), which are fitted to GTAP
+solves:
+
+```
+Rscript build_gtap_baselines.R output/<scenario>/gtap/<scenario> resources/gtap_baseline
+```
+
+Run on the production GTAP 11 solution, it reproduces the tracked
+`viws_baseline.csv` and `vgdp_baseline.csv` byte for byte.
+
 ## Interface outputs
 
 Each run also **publishes** to the shared, versioned model_data tree (the Budget
