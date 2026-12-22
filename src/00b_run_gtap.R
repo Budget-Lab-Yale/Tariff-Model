@@ -4,9 +4,13 @@
 # Run GTAP model for a scenario
 # ============================================================================
 
+source('src/regions.R')
+
 #' Load global GTAP configuration
 #'
-#' Loads GTAP paths from config/gtap_config.yaml
+#' Loads GTAP paths from config/gtap_config.yaml. When the active scenario names a
+#' GTAP database (model_params gtap.database; see src/regions.R), gtap_data_dir is
+#' that directory under gtap_config's gtap_database_root.
 #'
 #' @return List with GTAP configuration
 load_gtap_config <- function() {
@@ -29,6 +33,15 @@ config$gtap_work_dir <- str_replace_all(config$gtap_work_dir, '\\\\', '/')
   config$gtap_data_dir <- str_replace_all(config$gtap_data_dir, '\\\\', '/')
   config$gtap_aux_dir <- str_replace_all(config$gtap_aux_dir, '\\\\', '/')
   config$sltoht_executable <- str_replace_all(config$sltoht_executable, '\\\\', '/')
+
+  database <- gtap_database()
+  if (!is.null(database)) {
+    if (is.null(config$gtap_database_root)) {
+      stop('Scenario names GTAP database "', database, '" but ', config_file,
+           ' has no gtap_database_root')
+    }
+    config$gtap_data_dir <- file.path(config$gtap_database_root, database)
+  }
 
   return(config)
 }

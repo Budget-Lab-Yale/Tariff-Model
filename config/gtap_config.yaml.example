@@ -3,3 +3,7 @@ gtap_work_dir: 'C:/runGTAP375/work'
 gtap_data_dir: 'C:/runGTAP375/tbltarv7'
 gtap_aux_dir: 'C:/runGTAP375'
 sltoht_executable: 'C:/GP/sltoht.exe'
+# Optional: root holding alternative GTAP databases (one directory each, built
+# with build_gtap_database.sh). Needed only by scenarios whose model_params set
+# gtap.database; that directory under this root replaces gtap_data_dir.
+# gtap_database_root: 'C:/runGTAP375/databases'

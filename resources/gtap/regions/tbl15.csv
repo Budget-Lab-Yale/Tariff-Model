@@ -1,0 +1,16 @@
+region,gtap_label,gtap_order,etr_code,etr_order,gdp_key,gdp_code,gdp_order,shock_order,label,eta_group
+usa,USA,1,,,usa,usa,1,,USA,
+china,China,2,chn,1,china,chn,2,1,China,china
+row,ROW,3,row,7,row,row,9,2,ROW,row
+canada,Canada,4,ca,2,canada,can,3,4,Canada,canada
+mexico,Mexico,5,mx,3,mexico,mex,4,5,Mexico,mexico
+ftrow,FTROW,6,fta,8,fta,fta,8,3,FTA,row
+japan,Japan,7,jp,5,japan,jpn,7,6,Japan,japan
+eu,EU,8,eu,6,eu,eu,5,7,EU,eu
+uk,UK,9,uk,4,uk,gbr,6,8,UK,uk
+vietnam,Vietnam,10,vnm,9,vietnam,vnm,10,9,Vietnam,row
+korea,Korea,11,kor,10,korea,kor,11,10,Korea,korea
+taiwan,Taiwan,12,twn,11,taiwan,twn,12,11,Taiwan,row
+india,India,13,ind,12,india,ind,13,12,India,row
+brazil,Brazil,14,bra,13,brazil,bra,14,13,Brazil,row
+switzerland,Switzerland,15,che,14,switzerland,che,15,14,Switzerland,row

@@ -1,0 +1,18 @@
+# GTAP region sets. A region set must match the regional aggregation of the GTAP
+# database a scenario solves on (model_params gtap.region_set); the model checks
+# the region names against the solution's sets and stops on a mismatch.
+#   regions      one row per GTAP region (see the README columns below)
+#   partner_map  Census cty_code -> partner region; unlisted countries go to row
+#
+# regions columns: region (GTAP set name, lower case), gtap_label (as in the
+# aggregation file and shock commands), gtap_order (position in REG), etr_code /
+# etr_order (partner code and order in the country ETR outputs), gdp_key /
+# gdp_code / gdp_order (foreign GDP output name, short code, order), shock_order
+# (order of shocks.txt blocks), label (display name), eta_group (noncompliance
+# group whose eta the region uses; Korea is always its own group).
+tbl9:
+  regions: resources/gtap/regions/tbl9.csv
+  partner_map: resources/rate_aggregation/2024/country_partner_mapping.csv
+tbl15:
+  regions: resources/gtap/regions/tbl15.csv
+  partner_map: resources/gtap/regions/country_partner_mapping_tbl15.csv

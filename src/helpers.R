@@ -2,37 +2,8 @@
 # helpers.R - Shared utility functions and constants
 # =============================================================================
 
-# =============================================================================
-# GTAP REGION MAPPINGS
-# =============================================================================
-
-# Map GTAP region names to standard abbreviations
-# Usage: GTAP_TO_ABBR[names(gtap_data$qgdp)]
-GTAP_TO_ABBR <- c(
-  usa = 'usa',
-  china = 'chn',
-  row = 'row',
-  canada = 'can',
-  mexico = 'mex',
-  ftrow = 'fta',
-  japan = 'jpn',
-  eu = 'eu',
-  uk = 'gbr'
-)
-
-# Inverse map: abbreviations to GTAP region names
-# Usage: ABBR_TO_GTAP[region_abbreviation]
-ABBR_TO_GTAP <- c(
-  usa = 'usa',
-  chn = 'china',
-  row = 'row',
-  can = 'canada',
-  mex = 'mexico',
-  fta = 'ftrow',
-  jpn = 'japan',
-  eu = 'eu',
-  gbr = 'uk'
-)
+# GTAP region mappings (region name <-> short code) live in src/regions.R
+# (gtap_to_abbr(), abbr_to_gtap()), driven by the active region set.
 
 # =============================================================================
 # VALIDATION HELPERS

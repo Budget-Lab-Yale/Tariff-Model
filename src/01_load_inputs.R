@@ -2,8 +2,9 @@
 # 01_load_inputs.R - Load all inputs for the tariff model
 # =============================================================================
 
-# Source GTAP file reader
+# Source GTAP file reader and region set / baseline selection
 source('src/read_gtap.R')
+source('src/regions.R')
 
 # Source I-O price model (Boston Fed)
 source('src/io_price_model.R')
@@ -73,10 +74,7 @@ load_baselines <- function() {
   message('  Loaded GTAP baseline')
 
   # VIWS baseline (baseline imports matrix for pre-substitution calculations)
-  viws_baseline_file <- 'resources/gtap_baseline/viws_baseline.csv'
-  if (!file.exists(viws_baseline_file)) {
-    stop('VIWS baseline file not found: ', viws_baseline_file)
-  }
+  viws_baseline_file <- gtap_baseline_file('viws_baseline.csv')
   viws_data <- read_csv(viws_baseline_file, show_col_types = FALSE)
   assert_has_columns(viws_data, 'commodity', 'VIWS baseline')
   # Convert to matrix format matching GTAP output
@@ -85,10 +83,7 @@ load_baselines <- function() {
   message('  Loaded VIWS baseline')
 
   # Import baseline in dollars (for Excel-compatible ETR weighting)
-  import_baseline_file <- 'resources/gtap_baseline/import_baseline_dollars.csv'
-  if (!file.exists(import_baseline_file)) {
-    stop('Import baseline (dollars) file not found: ', import_baseline_file)
-  }
+  import_baseline_file <- gtap_baseline_file('import_baseline_dollars.csv')
   import_data <- read_csv(import_baseline_file, show_col_types = FALSE)
   assert_has_columns(import_data, 'gtap_code', 'import baseline dollars')
   # Convert to matrix format

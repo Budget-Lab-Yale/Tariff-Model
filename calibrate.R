@@ -71,6 +71,9 @@ if ('--stage' %in% args) {
 # Calibration artifacts resolve to the shared model_data interface tree (never
 # the repo checkout). See src/paths.R (calibration_dir / imdb_cache_dir).
 source('src/paths.R')
+# GTAP region set, database and baselines named by the scenario (src/regions.R).
+source('src/regions.R')
+activate_scenario_gtap(scenario)
 
 run_gtap_weights <- function() {
   use_eta        <- !('--no-eta' %in% args)

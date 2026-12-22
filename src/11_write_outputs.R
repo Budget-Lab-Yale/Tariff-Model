@@ -196,22 +196,14 @@ write_outputs <- function(results, scenario) {
   # Foreign GDP Effects
   # ============================
 
+  gdp_keys <- c(names(gdp_region_codes()), 'world', 'world_ex_usa')
   foreign_gdp <- tibble(
-    region = c('usa', 'china', 'canada', 'mexico', 'eu', 'uk', 'japan', 'fta', 'row',
-               'world', 'world_ex_usa'),
-    gdp_change_pct = c(
-      results$foreign_gdp$usa,
-      results$foreign_gdp$china,
-      results$foreign_gdp$canada,
-      results$foreign_gdp$mexico,
-      results$foreign_gdp$eu,
-      results$foreign_gdp$uk,
-      results$foreign_gdp$japan,
-      results$foreign_gdp$fta,
-      results$foreign_gdp$row,
-      results$foreign_gdp$world,
-      results$foreign_gdp$world_ex_usa
-    )
+    region = gdp_keys,
+    gdp_change_pct = vapply(gdp_keys, function(k) {
+      v <- results$foreign_gdp[[k]]
+      if (is.null(v)) stop('foreign_gdp result missing region: ', k)
+      v
+    }, numeric(1), USE.NAMES = FALSE)
   )
   write_csv(foreign_gdp, file.path(output_dir, 'foreign_gdp.csv'))
   message('    foreign_gdp.csv (11 regions)')
@@ -358,8 +350,8 @@ write_outputs <- function(results, scenario) {
     stop('etr$presim_country not found in results')
   }
 
-  country_codes <- c('chn', 'ca', 'mx', 'uk', 'jp', 'eu', 'row', 'fta')
-  country_names <- c('China', 'Canada', 'Mexico', 'UK', 'Japan', 'EU', 'ROW', 'FTA')
+  country_codes <- partner_regions()$etr_code
+  country_names <- partner_regions()$label
 
   required_import_cols <- paste0('imports_', country_codes)
   required_etr_cols <- paste0('etr_', country_codes)
@@ -422,7 +414,7 @@ write_outputs <- function(results, scenario) {
   goods_etrs <- bind_rows(goods_etrs, total_row)
 
   write_csv(goods_etrs, file.path(output_dir, 'goods_weighted_etrs.csv'))
-  message('    goods_weighted_etrs.csv (8 countries + total)')
+  message(sprintf('    goods_weighted_etrs.csv (%d countries + total)', length(country_codes)))
 
   # ============================
   # Census-Country Passthrough (optional)

@@ -40,7 +40,8 @@ source('src/00a_prepare_rate_inputs.R') # load_aggregation_resources, build_pair
                                         # load_eta_prime, rollup_gtap, write_shocks,
                                         # SECTOR_ORDER ; sources read_rate_panel.R
 
-GOODS_GRID_FILE <- 'resources/gtap_baseline/import_baseline_dollars.csv'
+# Goods grid file: import_baseline_dollars.csv in the scenario's GTAP baseline dir
+# (src/regions.R gtap_baseline_file()).
 
 # =============================================================================
 # VIWS readback helpers (lifted from src/util/run_gtap_trade_weights.R)
@@ -259,8 +260,9 @@ build_gtap_implied_weights <- function(scenario, months = NULL, period_average =
                                        eta_prime = eta_prime, default_eta = default_eta,
                                        use_eta = use_eta)
 
-  # Goods grid the model uses downstream (45 goods x 8 partners).
-  goods <- tolower(read_csv(GOODS_GRID_FILE, show_col_types = FALSE)[[1]])
+  # Goods grid the model uses downstream (45 goods x the region set's partners).
+  goods <- tolower(read_csv(gtap_baseline_file('import_baseline_dollars.csv'),
+                            show_col_types = FALSE)[[1]])
 
   out_root  <- calibration_dir(scenario)
   gtap_root <- file.path(out_root, 'gtap')
@@ -326,8 +328,9 @@ build_gtap_implied_weights <- function(scenario, months = NULL, period_average =
     sl4 <- read_har(paths$sl4)
     stel <- sl4[['stel']]
     if (is.null(stel)) stop('GTAP .sl4 missing stel metadata: ', paths$sl4)
-    regions     <- stel[1:9]
-    commodities <- stel[10:74]
+    gtap_sets   <- split_gtap_stel(stel)
+    regions     <- gtap_sets$regions
+    commodities <- gtap_sets$commodities
 
     slc <- read_har(paths$slc)
     viws_postsim  <- extract_viws_matrix(slc, GTAP_SLC_HEADERS$viws,

@@ -89,6 +89,8 @@ run_scenario <- function(scenario, markup_assumption = 'constant_dollar',
   if (is.null(model_params$rate_panel)) {
     stop('model_params.yaml must have a rate_panel block')
   }
+  # GTAP region set, database and baselines for this scenario (src/regions.R)
+  activate_scenario_gtap(scenario)
   message('Step 0a: Preparing rate inputs from tracker panel...')
   prepare_rate_inputs(scenario)
 

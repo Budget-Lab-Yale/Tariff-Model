@@ -27,11 +27,11 @@ library(tidyverse)
 
 source('src/read_rate_panel.R')
 source('src/interfaces.R')
+source('src/regions.R')
 
 # ==== Output ordering constants (must match downstream expectations) =========
-# Output ordering constants.
-PARTNER_ORDER_CSV    <- c('china', 'canada', 'mexico', 'uk', 'japan', 'eu', 'row', 'ftrow')
-PARTNER_ORDER_SHOCKS <- c('China', 'ROW', 'FTROW', 'Canada', 'Mexico', 'Japan', 'EU', 'UK')
+# Partner order and shock labels come from the active GTAP region set
+# (src/regions.R: partner_regions(), partner_order_shocks(), partner_shock_label()).
 SECTOR_ORDER <- c(
   'pdr', 'wht', 'gro', 'v_f', 'osd', 'c_b', 'pfb', 'ocr', 'ctl', 'oap',
   'rmk', 'wol', 'frs', 'fsh', 'coa', 'oil', 'gas', 'oxt', 'cmt', 'omt',
@@ -39,13 +39,8 @@ SECTOR_ORDER <- c(
   'ppp', 'p_c', 'chm', 'bph', 'rpp', 'nmm', 'i_s', 'nfm', 'fmp', 'ele',
   'eeq', 'ome', 'mvh', 'otn', 'omf', 'ely', 'gdt', 'wtr', 'cns'
 )
-PARTNER_SHOCK_LABEL <- c(
-  'china' = 'China', 'canada' = 'Canada', 'mexico' = 'Mexico', 'row' = 'ROW',
-  'ftrow' = 'FTROW', 'japan' = 'Japan', 'eu' = 'EU', 'uk' = 'UK'
-)
-
 # Census Schedule-C code for the Republic of Korea. The eta' (noncompliance)
-# schedule breaks Korea out as its own group, whereas the GTAP partner taxonomy
+# schedule breaks Korea out as its own group, whereas the 9-region GTAP taxonomy
 # folds it into 'ftrow' — so the eta' join needs Korea split back out (see
 # build_pair_frame's eta_group).
 CTY_KOREA <- '5800'
@@ -153,14 +148,19 @@ load_aggregation_resources <- function(rate_panel = NULL) {
   }
 
   # ---- country -> partner mapping (a NAMED-partner list; ROW is the complement) ----
-  # The mapping deliberately lists only named partners (china/canada/mexico/uk/japan/
-  # eu/ftrow). Most countries are absent BY DESIGN and roll up to 'row'. An unmapped
-  # country is therefore expected, not a bug — see build_pair_frame.
-  partner_path <- file.path(RATE_AGG_RESOURCE_DIR, 'country_partner_mapping.csv')
+  # The mapping deliberately lists only named partners (the active region set's
+  # partners other than row). Most countries are absent BY DESIGN and roll up to
+  # 'row'. An unmapped country is therefore expected, not a bug — see build_pair_frame.
+  partner_path <- partner_map_path()
   partner_mapping <- read_csv(partner_path, show_col_types = FALSE,
                               col_types = cols(cty_code = col_character())) %>%
     select(cty_code, partner) %>%
     distinct()
+  unknown <- setdiff(partner_mapping$partner, partner_regions()$region)
+  if (length(unknown) > 0) {
+    stop('Partner map ', partner_path, ' has partner(s) outside the region set: ',
+         paste(unknown, collapse = ', '))
+  }
 
   # ---- BEA commodity maps: a precedence ladder (HS10 -> HS8 -> GTAP) ----
   # The direct HS10->BEA crosswalk is keyed to an older HTS statistical-suffix vintage
@@ -422,14 +422,13 @@ build_pair_frame <- function(scenario_slice, baseline_slice, resources,
     # Unmapped countries are the ROW complement BY DESIGN (named-partner mapping);
     # this is the one deliberate default, not a silent drop — see load_aggregation_resources.
     mutate(partner = coalesce(partner, 'row')) %>%
-    # eta_group: the eta' schedule's partner taxonomy. Identical to `partner`
-    # except it splits Korea out of ftrow (its own eta' group) and folds the rest
-    # of ftrow into row (the eta' residual). The eta' join keys on this, not partner.
-    mutate(eta_group = case_when(
-      partner == 'ftrow' & cty_code == CTY_KOREA ~ 'korea',
-      partner == 'ftrow'                         ~ 'row',
-      TRUE                                       ~ partner
-    )) %>%
+    # eta_group: the eta' schedule's partner taxonomy {china, canada, mexico, uk,
+    # japan, eu, korea, row}. Korea is always its own eta' group; every other
+    # country takes its region's eta_group from the region set (ftrow and any
+    # region split out of row fold into the row residual). The eta' join keys on
+    # this, not partner.
+    mutate(eta_group = if_else(cty_code == CTY_KOREA, 'korea',
+                               unname(partner_eta_group()[partner]))) %>%
     select(hts10, cty_code, gtap_code, partner, eta_group, imports, level, delta)
 }
 
@@ -521,7 +520,7 @@ to_sector_country_wide <- function(long_df, value_col) {
   wide <- long_df %>%
     select(partner, gtap_code, value = all_of(value_col)) %>%
     pivot_wider(names_from = partner, values_from = value, values_fill = 0) %>%
-    select(gtap_code, any_of(PARTNER_ORDER_CSV)) %>%
+    select(gtap_code, any_of(partner_regions()$region)) %>%
     mutate(across(-gtap_code, ~ .x * 100))
 
   existing <- intersect(SECTOR_ORDER, wide$gtap_code)
@@ -548,16 +547,16 @@ write_shocks <- function(partner_gtap, output_path) {
 
   shock_commands <- partner_gtap %>%
     mutate(
-      partner_fmt = PARTNER_SHOCK_LABEL[partner],
+      partner_fmt = partner_shock_label()[partner],
       baseline_power = 1 + level - etr,
       tms_pct = round(100 * etr / baseline_power, 1)
     ) %>%
     filter(tms_pct != 0, !is.na(gtap_code)) %>%
-    arrange(match(partner_fmt, PARTNER_ORDER_SHOCKS), gtap_code) %>%
+    arrange(match(partner_fmt, partner_order_shocks()), gtap_code) %>%
     mutate(command = sprintf('Shock tms("%s","%s","USA") = %.1f;', gtap_code, partner_fmt, tms_pct))
 
   con <- file(output_path, 'w')
-  for (p in PARTNER_ORDER_SHOCKS) {
+  for (p in partner_order_shocks()) {
     cmds <- shock_commands %>% filter(partner_fmt == p)
     if (nrow(cmds) > 0) {
       writeLines(cmds$command, con)

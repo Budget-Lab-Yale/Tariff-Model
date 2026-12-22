@@ -17,11 +17,8 @@ library(tidyverse)
 # Country-level ETR calculation from etr_matrix + VIWS
 # =============================================================================
 
-COUNTRY_CONFIG <- tibble(
-  viws = c('china', 'canada', 'mexico', 'uk', 'japan', 'eu', 'row', 'ftrow'),
-  etr = c('china', 'canada', 'mexico', 'uk', 'japan', 'eu', 'row', 'ftrow'),
-  suffix = c('chn', 'ca', 'mx', 'uk', 'jp', 'eu', 'row', 'fta')
-)
+# Partner columns and output suffixes come from the active GTAP region set:
+# country_config() in src/regions.R (viws/etr = GTAP region, suffix = etr_code).
 
 #' Calculate country-level ETRs from sector ETR matrix and VIWS imports
 #'
@@ -50,10 +47,11 @@ calculate_country_etrs <- function(etr_matrix, viws, viws_baseline,
     stop('viws_baseline and import_baseline_dollars are required for derived imports')
   }
 
-  missing_viws <- setdiff(COUNTRY_CONFIG$viws, colnames(viws))
-  missing_viws_baseline <- setdiff(COUNTRY_CONFIG$viws, colnames(viws_baseline))
-  missing_import_dollars <- setdiff(COUNTRY_CONFIG$viws, colnames(import_baseline_dollars))
-  missing_etr_cols <- setdiff(COUNTRY_CONFIG$etr, names(etr_matrix))
+  cc <- country_config()
+  missing_viws <- setdiff(cc$viws, colnames(viws))
+  missing_viws_baseline <- setdiff(cc$viws, colnames(viws_baseline))
+  missing_import_dollars <- setdiff(cc$viws, colnames(import_baseline_dollars))
+  missing_etr_cols <- setdiff(cc$etr, names(etr_matrix))
   if (length(missing_viws) > 0) {
     stop('VIWS missing required column(s): ', paste(missing_viws, collapse = ', '))
   }
@@ -89,18 +87,18 @@ calculate_country_etrs <- function(etr_matrix, viws, viws_baseline,
     !identical(alpha_between, 1) ||
     length(passthrough) > 0
   if (alpha_active) {
-    vp <- viws[sectors, COUNTRY_CONFIG$viws, drop = FALSE]
-    vb <- viws_baseline[sectors, COUNTRY_CONFIG$viws, drop = FALSE]
+    vp <- viws[sectors, cc$viws, drop = FALSE]
+    vb <- viws_baseline[sectors, cc$viws, drop = FALSE]
     between <- if_else(rowSums(vb) > 0, rowSums(vp) / rowSums(vb), 0)
     within_exp <- if_else(sectors %in% passthrough, 1, alpha_within)
   }
 
   result <- list()
 
-  for (i in seq_len(nrow(COUNTRY_CONFIG))) {
-    viws_col <- COUNTRY_CONFIG$viws[i]
-    etr_col <- COUNTRY_CONFIG$etr[i]
-    output_suffix <- COUNTRY_CONFIG$suffix[i]
+  for (i in seq_len(nrow(cc))) {
+    viws_col <- cc$viws[i]
+    etr_col <- cc$etr[i]
+    output_suffix <- cc$suffix[i]
 
     raw_imports <- viws[sectors, viws_col]
     baseline_viws_vec <- viws_baseline[sectors, viws_col]
@@ -480,7 +478,7 @@ calculate_etr <- function(inputs) {
   # the historical trade mix allows for substitution using the fitted alphas.
   # Scale the goods rate to the all-import denominator used for CBO revenue.
   goods <- rownames(import_baseline_dollars)
-  goods_share <- sum(viws_baseline[goods, COUNTRY_CONFIG$viws]) / mtax$imports_baseline
+  goods_share <- sum(viws_baseline[goods, country_config()$viws]) / mtax$imports_baseline
   short_rate <- b_etr_increase
   short_schedule <- b_etr_increase_by_date
   if (isTRUE(inputs$alpha_active)) {
@@ -573,8 +571,8 @@ calculate_etr <- function(inputs) {
 #' @return Overall weighted ETR (as percentage)
 calculate_weighted_etr <- function(data) {
 
-  import_cols <- paste0('imports_', COUNTRY_CONFIG$suffix)
-  etr_cols <- paste0('etr_', COUNTRY_CONFIG$suffix)
+  import_cols <- paste0('imports_', country_config()$suffix)
+  etr_cols <- paste0('etr_', country_config()$suffix)
   missing_cols <- setdiff(c(import_cols, etr_cols), names(data))
   if (length(missing_cols) > 0) {
     stop('Country ETR data missing required column(s): ', paste(missing_cols, collapse = ', '))
@@ -622,8 +620,8 @@ calculate_weighted_etr <- function(data) {
 #' tariff (level_a == 0) get eta = 0; when noncompliance is inactive
 #' levels_matrix_b == levels_matrix, so eta == 0 and realrev == statrev everywhere.
 #'
-#' The partner axis is the model's 8 ETR columns (COUNTRY_CONFIG suffixes:
-#' chn, ca, mx, uk, jp, eu, row, fta). Korea is inside `fta` here -- the slim
+#' The partner axis is the model's country ETR columns (country_config() suffixes;
+#' with region set tbl9: chn, ca, mx, uk, jp, eu, row, fta). Korea is inside `fta` here -- the slim
 #' eta_by_partner_gtap.csv breaks it out, but the pre-sub ETR weighting does not,
 #' so splitting it would break reconciliation.
 #'
@@ -647,9 +645,10 @@ build_eta_diagnostic <- function(levels_matrix, levels_matrix_b,
 
   lvl <- function(m, col) as.numeric(setNames(m[[col]], m$gtap_code)[sectors])
 
-  rows <- lapply(seq_len(nrow(COUNTRY_CONFIG)), function(i) {
-    etr_col  <- COUNTRY_CONFIG$etr[i]    # levels_matrix column (china ... ftrow)
-    viws_col <- COUNTRY_CONFIG$viws[i]   # import-dollar column (same set)
+  cc <- country_config()
+  rows <- lapply(seq_len(nrow(cc)), function(i) {
+    etr_col  <- cc$etr[i]    # levels_matrix column (china ... ftrow)
+    viws_col <- cc$viws[i]   # import-dollar column (same set)
     la <- lvl(levels_matrix,   etr_col)
     lb <- lvl(levels_matrix_b, etr_col)
     # Weight EXACTLY as calculate_country_etrs does for the pre-sub ETR: baseline
@@ -659,7 +658,7 @@ build_eta_diagnostic <- function(levels_matrix, levels_matrix_b,
     w  <- as.numeric(import_baseline_dollars[sectors, viws_col])
     w  <- if_else(as.numeric(viws_baseline[sectors, viws_col]) > 0, w, 0)
     tibble(
-      partner_group = COUNTRY_CONFIG$suffix[i],
+      partner_group = cc$suffix[i],
       gtap_code     = sectors,
       trade_value   = w,
       statrev       = la / 100 * w,   # statutory revenue: statutory rate x trade

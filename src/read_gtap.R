@@ -162,7 +162,7 @@ get_foreign_gdp <- function(gtap_data) {
   }
 
   result <- data.frame(
-    region = GTAP_TO_ABBR[names(gtap_data$qgdp)],
+    region = unname(gtap_to_abbr()[tolower(names(gtap_data$qgdp))]),
     gdp_pct_change = round(gtap_data$qgdp, 2),
     stringsAsFactors = FALSE
   )
@@ -618,8 +618,9 @@ read_gtap_full <- function(sol_path, slc_path, sl4_path, sector_mapping) {
   if (is.null(stel)) {
     stop('GTAP .sl4 file missing stel metadata: ', sl4_path)
   }
-  regions <- stel[1:9]
-  commodities <- stel[10:74]
+  gtap_sets <- split_gtap_stel(stel)
+  regions <- gtap_sets$regions
+  commodities <- gtap_sets$commodities
 
   # ---- Extract .sol data ----
   result <- extract_sol_data(sol, regions, commodities)

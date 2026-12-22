@@ -19,13 +19,15 @@
 # (build_gtap_database.sh) and solving one scenario on it.
 #
 # Usage (from repo root):
-#   Rscript build_gtap_baselines.R <solution_prefix> <output_dir>
+#   Rscript build_gtap_baselines.R <solution_prefix> <output_dir> [region_set]
 #
 #   solution_prefix  Path to the solution without extension; <prefix>.slc and
 #                    <prefix>.sl4 must exist, e.g.
 #                    output/tracker_actual_2026-06-25/gtap/tracker_actual_2026-06-25
 #   output_dir       Where to write the two CSVs. Use resources/gtap_baseline
 #                    only when switching the model's database.
+#   region_set       GTAP region set of the database (default tbl9; see
+#                    resources/gtap/regions/region_sets.yaml).
 # =============================================================================
 
 suppressPackageStartupMessages({
@@ -34,18 +36,17 @@ suppressPackageStartupMessages({
 })
 
 source('src/read_gtap.R')
+source('src/regions.R')
 
 VIWS_SIGNIF_DIGITS <- 3
 VIWS_MAX_DECIMALS <- 3
-N_REGIONS <- 9
-N_COMMODITIES <- 65
-
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 2) {
-  stop('Usage: Rscript build_gtap_baselines.R <solution_prefix> <output_dir>')
+if (!length(args) %in% c(2, 3)) {
+  stop('Usage: Rscript build_gtap_baselines.R <solution_prefix> <output_dir> [region_set]')
 }
 solution_prefix <- args[1]
 output_dir <- args[2]
+set_gtap_setup(region_set = if (length(args) == 3) args[3] else DEFAULT_REGION_SET)
 
 slc_path <- paste0(solution_prefix, '.slc')
 sl4_path <- paste0(solution_prefix, '.sl4')
@@ -68,8 +69,9 @@ stel <- read_har(sl4_path)[['stel']]
 if (is.null(stel)) stop('.sl4 file has no stel set-element header: ', sl4_path)
 
 # Same element layout read_gtap_full() relies on: regions, then commodities
-regions <- tolower(stel[1:N_REGIONS])
-commodities <- tolower(stel[N_REGIONS + 1:N_COMMODITIES])
+gtap_sets <- split_gtap_stel(stel)
+regions <- tolower(gtap_sets$regions)
+commodities <- tolower(gtap_sets$commodities)
 if (regions[1] != 'usa') stop('Expected usa as the first region, got ', regions[1])
 
 viws <- extract_viws(slc, regions, commodities, target_region = 1,

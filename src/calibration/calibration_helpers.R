@@ -388,15 +388,15 @@ apply_k_pos <- function(om, k) ifelse(om < 1, k * om, om)
 # ---------------------------------------------------------------------------
 # GTAP boundary I/O (alpha calibration)
 # ---------------------------------------------------------------------------
-# cty_code -> GTAP source region (china/canada/mexico/eu/uk/japan/ftrow/row).
-# ftrow = "other FTA partners" (incl. Korea); anything unlisted defaults to row.
-# This is the GTAP regional taxonomy used for the ALPHA join -- DISTINCT from the
-# eta-side partner groups (which keep S. Korea separate; see assign_partner_group).
-# Reuses Tariff-Model's own country_partner_mapping (identical cty_code->partner
-# pairs to the upstream etr-adj copy, verified).
-TM_PARTNER_MAP <- 'resources/rate_aggregation/2024/country_partner_mapping.csv'
+# cty_code -> GTAP source region of the active region set (src/regions.R); with
+# tbl9: china/canada/mexico/eu/uk/japan/ftrow/row, ftrow = "other FTA partners"
+# (incl. Korea); anything unlisted defaults to row. This is the GTAP regional
+# taxonomy used for the ALPHA join -- DISTINCT from the eta-side partner groups
+# (which keep S. Korea separate; see assign_partner_group). tbl9 reuses
+# Tariff-Model's own country_partner_mapping (identical cty_code->partner pairs to
+# the upstream etr-adj copy, verified).
 load_gtap_partner_map <- function() {
-  read_csv(TM_PARTNER_MAP,
+  read_csv(partner_map_path(),
            col_types = cols(cty_code = col_character(), partner = col_character(),
                             .default = col_character())) %>%
     dplyr::distinct(cty_code, partner)

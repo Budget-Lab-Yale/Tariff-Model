@@ -49,7 +49,7 @@ calculate_foreign_gdp <- function(inputs) {
   # Load VGDP baseline for weighted averages
   # -------------------------------------------------------------------------
 
-  vgdp_baseline_file <- 'resources/gtap_baseline/vgdp_baseline.csv'
+  vgdp_baseline_file <- gtap_baseline_file('vgdp_baseline.csv')
   if (!file.exists(vgdp_baseline_file)) {
     stop('vgdp_baseline.csv not found: ', vgdp_baseline_file)
   }
@@ -61,8 +61,7 @@ calculate_foreign_gdp <- function(inputs) {
   # -------------------------------------------------------------------------
 
   # Region mapping: output name -> gtap region code
-  region_codes <- c(usa = 'usa', china = 'chn', canada = 'can', mexico = 'mex',
-                    eu = 'eu', uk = 'gbr', japan = 'jpn', fta = 'fta', row = 'row')
+  region_codes <- gdp_region_codes()
 
   # Build results by looking up each region
   gdp_lookup <- setNames(gdp_data$gdp_pct_change, gdp_data$region)
@@ -77,7 +76,7 @@ calculate_foreign_gdp <- function(inputs) {
 
   # Join gdp_data with vgdp_baseline
   gdp_with_levels <- gdp_data %>%
-    mutate(gtap_region = ABBR_TO_GTAP[region]) %>%
+    mutate(gtap_region = unname(abbr_to_gtap()[region])) %>%
     left_join(vgdp_baseline, by = c('gtap_region' = 'region'))
 
   if (any(is.na(gdp_with_levels$vgdp))) {
@@ -112,15 +111,9 @@ calculate_foreign_gdp <- function(inputs) {
     select(region, gtap_region, gdp_pct_change, vgdp_pre, vgdp_post, vgdp_change)
 
   # Log results
-  message(sprintf('  USA:     %+.2f%%', results$usa))
-  message(sprintf('  China:   %+.2f%%', results$china))
-  message(sprintf('  Canada:  %+.2f%%', results$canada))
-  message(sprintf('  Mexico:  %+.2f%%', results$mexico))
-  message(sprintf('  EU:      %+.2f%%', results$eu))
-  message(sprintf('  UK:      %+.2f%%', results$uk))
-  message(sprintf('  Japan:   %+.2f%%', results$japan))
-  message(sprintf('  FTA:     %+.2f%%', results$fta))
-  message(sprintf('  ROW:     %+.2f%%', results$row))
+  for (key in names(region_codes)) {
+    message(sprintf('  %-12s %+.2f%%', paste0(key, ':'), results[[key]]))
+  }
 
   message(sprintf('  World:       %+.4f%%', results$world))
   message(sprintf('  World exUSA: %+.4f%%', results$world_ex_usa))
