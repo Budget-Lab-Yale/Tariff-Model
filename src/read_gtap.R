@@ -264,10 +264,12 @@ get_private_consumption_prices <- function(gtap_data, target_region = 'usa') {
 #' @param regions Character vector of region names
 #' @param commodities Character vector of commodity names
 #' @param target_region Index of destination region (default 1 = USA)
+#' @param viws_header .slc header to read: GTAP_SLC_HEADERS$viws (post-sim,
+#'   default) or GTAP_SLC_HEADERS$viws_baseline (pre-sim)
 #' @return Matrix of imports [commodity x source_region] in $millions
-extract_viws <- function(slc, regions, commodities, target_region = 1) {
+extract_viws <- function(slc, regions, commodities, target_region = 1,
+                         viws_header = GTAP_SLC_HEADERS$viws) {
 
-  viws_header <- GTAP_SLC_HEADERS$viws
   if (is.null(slc[[viws_header]])) {
     stop(paste('VIWS header not found:', viws_header))
   }
