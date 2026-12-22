@@ -1,0 +1,698 @@
+! =========================================================================
+! Yale Budget Lab Tariff Model -- FlexAgg aggregation mapping, GTAP 12
+!
+! 65 sectors (no sector aggregation) x 15 regions x 8 endowments.
+! The 9-region mapping (gtap*_tbl9_65x9.txt) with six countries split out of
+!   ROW/FTROW into their own regions for the GTAP 12 comparison: Vietnam,
+!   Korea (from FTROW), Taiwan, India, Brazil, Switzerland.
+! Regions: USA, China (chn+hkg), ROW, Canada, Mexico, FTROW (US free-trade
+!   partners outside North America), Japan, EU (EU27), UK.
+! Region mapping reproduced from the GTAPAgg file used to build the GTAP 11
+!   production database: gtap11a_tariffs_FINAL_EUJPUKFTROW.agg.
+!   GTAP 12 added four countries absent from GTAP 11 -- ago (Angola),
+!   bdi (Burundi), mrt (Mauritania), stp (Sao Tome and Principe) -- all
+!   mapped to ROW; GTAP 11 region xac (Rest of South and Central Africa)
+!   no longer exists. None is a US free-trade partner, so FTROW is unchanged.
+! Endowments and parameter values are the FlexAgg defaults (natural resources
+!   is the sector-specific factor in both FlexAgg and the production database).
+! Built with build_gtap_database.sh; region order must match the AREG list
+!   below (it fixes the order of REG in the aggregated sets file).
+! =========================================================================
+!
+!      AGGREGATION TEMPLATE FOR GTAP 12 DATA BASE   
+!                                               (AA 22-JUL-2025)   
+!  
+!  NOTES: 
+!  
+!         a. All lines starting with! are ignored.
+!  
+!         b. Comments after! are also ignored.
+!  
+!         c. Empty lines are ignored.  
+!  
+!         d. Header names are used by the GEMPACK programs to  
+!            read the data, do not change them.
+!  
+!         e. Sections 2, 4, and 6, are detailed listings of the
+!            regions, sectors, and endowments included in the  
+!            relevant GTAP version shipped with flexagg. Unless
+!            you know exactly what you are doing you should not    
+!            subtract/add lines to these sections. 
+! 
+!         f. If you do not see the point of the warning above, do not  
+!            change the number of lines in sections 2, 4, and 6.   
+!  
+!         g. In sections 1, 3, and 5, a number of lines to be  
+!            filled in are provided. Additional lines can be   
+!            added as needed. Unused lines should be removed.  
+!  
+!         h. Names for aggregated commodities/regions/factors can  
+!            include up to 12 characters. These can include letters, 
+!            digits and the characters "@" and "_". The first character 
+!            in the name must be a letter.
+!  
+!            Send comments on the use of this form to gtapsupport@purdue.edu 
+!  
+! 1. AGGREGATED COMMODITIES
+!  
+!    In this section, the user fills in:   
+!  
+!       a) Number of aggregated commodities (XX STRINGS)   
+!       b) short names for agregated commodities   
+!       c) (optional) explanatory text to the right of!   
+!  
+!    Please note that in this section additional lines 
+!    may be added as needed and unused lines should be 
+!    removed.  
+
+65 STRINGS LENGTH 12 header "ACOM" longname "Set COMM commodities";
+pdr ! Paddy rice
+wht ! Wheat
+gro ! Cereal grains nec
+v_f ! Vegetables, fruit, nuts
+osd ! Oil seeds
+c_b ! Sugar cane, sugar beet
+pfb ! Plant-based fibers
+ocr ! Crops nec
+ctl ! Bovine cattle, sheep and goats, horses
+oap ! Animal products nec
+rmk ! Raw milk
+wol ! Wool, silk-worm cocoons
+frs ! Forestry
+fsh ! Fishing
+coa ! Coal
+oil ! Oil
+gas ! Gas
+oxt ! Minerals nec
+cmt ! Bovine meat products
+omt ! Meat products nec
+vol ! Vegetable oils and fats
+mil ! Dairy products
+pcr ! Processed rice
+sgr ! Sugar
+ofd ! Food products nec
+b_t ! Beverages and tobacco products
+tex ! Textiles
+wap ! Wearing apparel
+lea ! Leather products
+lum ! Wood products
+ppp ! Paper products, publishing
+p_c ! Petroleum, coal products
+chm ! Chemical products
+bph ! Basic pharmaceutical products
+rpp ! Rubber and plastic products
+nmm ! Mineral products nec
+i_s ! Ferrous metals
+nfm ! Metals nec
+fmp ! Metal products
+ele ! Computer, electronic and optical products
+eeq ! Electrical equipment
+ome ! Machinery and equipment nec
+mvh ! Motor vehicles and parts
+otn ! Transport equipment nec
+omf ! Manufactures nec
+ely ! Electricity
+gdt ! Gas manufacture, distribution
+wtr ! Water
+cns ! Construction
+trd ! Trade
+afs ! Accommodation, Food and service activities
+otp ! Transport nec
+wtp ! Water transport
+atp ! Air transport
+whs ! Warehousing and support activities
+cmn ! Communication
+ofi ! Financial services nec
+ins ! Insurance
+rsa ! Real estate activities
+obs ! Business services nec
+ros ! Recreational and other services
+osg ! Public Administration and defense
+edu ! Education
+hht ! Human health and social work activities
+dwe ! Dwellings
+
+! 2. COMMODITY AGGREGATION MAPPING 
+!  
+!   In this section the user fills in the short name of
+!   the appropriate aggregated commodity (from the previous
+!   list) for each GTAP commodity. The number of strings (65)  
+!   should not be changed unless you know what you are doing.
+
+65 STRINGS LENGTH 12 header "MCOM" longname "Commodity aggregation mapping";
+pdr ! pdr   Paddy rice
+wht ! wht   Wheat
+gro ! gro   Cereal grains nec
+v_f ! v_f   Vegetables, fruit, nuts
+osd ! osd   Oil seeds
+c_b ! c_b   Sugar cane, sugar beet
+pfb ! pfb   Plant-based fibers
+ocr ! ocr   Crops nec
+ctl ! ctl   Bovine cattle, sheep and goats, horses
+oap ! oap   Animal products nec
+rmk ! rmk   Raw milk
+wol ! wol   Wool, silk-worm cocoons
+frs ! frs   Forestry
+fsh ! fsh   Fishing
+coa ! coa   Coal
+oil ! oil   Oil
+gas ! gas   Gas
+oxt ! oxt   Minerals nec
+cmt ! cmt   Bovine meat products
+omt ! omt   Meat products nec
+vol ! vol   Vegetable oils and fats
+mil ! mil   Dairy products
+pcr ! pcr   Processed rice
+sgr ! sgr   Sugar
+ofd ! ofd   Food products nec
+b_t ! b_t   Beverages and tobacco products
+tex ! tex   Textiles
+wap ! wap   Wearing apparel
+lea ! lea   Leather products
+lum ! lum   Wood products
+ppp ! ppp   Paper products, publishing
+p_c ! p_c   Petroleum, coal products
+chm ! chm   Chemical products
+bph ! bph   Basic pharmaceutical products
+rpp ! rpp   Rubber and plastic products
+nmm ! nmm   Mineral products nec
+i_s ! i_s   Ferrous metals
+nfm ! nfm   Metals nec
+fmp ! fmp   Metal products
+ele ! ele   Computer, electronic and optical products
+eeq ! eeq   Electrical equipment
+ome ! ome   Machinery and equipment nec
+mvh ! mvh   Motor vehicles and parts
+otn ! otn   Transport equipment nec
+omf ! omf   Manufactures nec
+ely ! ely   Electricity
+gdt ! gdt   Gas manufacture, distribution
+wtr ! wtr   Water
+cns ! cns   Construction
+trd ! trd   Trade
+afs ! afs   Accommodation, Food and service activities
+otp ! otp   Transport nec
+wtp ! wtp   Water transport
+atp ! atp   Air transport
+whs ! whs   Warehousing and support activities
+cmn ! cmn   Communication
+ofi ! ofi   Financial services nec
+ins ! ins   Insurance
+rsa ! rsa   Real estate activities
+obs ! obs   Business services nec
+ros ! ros   Recreational and other services
+osg ! osg   Public Administration and defense
+edu ! edu   Education
+hht ! hht   Human health and social work activities
+dwe ! dwe   Dwellings
+
+! 3. AGGREGATED ACTIVITIES
+!  
+!    In this section, the user fills in:   
+!  
+!       a) Number of aggregated commodities (XX STRINGS)   
+!       b) short names for agregated commodities   
+!       c) (optional) explanatory text to the right of!   
+!  
+!    Please note that in this section additional lines 
+!    may be added as needed and unused lines should be 
+!    removed.  
+
+65 STRINGS LENGTH 12 header "AACT" longname "Set Activities";
+pdr
+wht
+gro
+v_f
+osd
+c_b
+pfb
+ocr
+ctl
+oap
+rmk
+wol
+frs
+fsh
+coa
+oil
+gas
+oxt
+cmt
+omt
+vol
+mil
+pcr
+sgr
+ofd
+b_t
+tex
+wap
+lea
+lum
+ppp
+p_c
+chm
+bph
+rpp
+nmm
+i_s
+nfm
+fmp
+ele
+eeq
+ome
+mvh
+otn
+omf
+ely
+gdt
+wtr
+cns
+trd
+afs
+otp
+wtp
+atp
+whs
+cmn
+ofi
+ins
+rsa
+obs
+ros
+osg
+edu
+hht
+dwe
+
+! 4. ACTIVITY AGGREGATION MAPPING 
+!  
+!   In this section the user fills in the short name of
+!   the appropriate aggregated commodity (from the previous
+!   list) for each GTAP commodity. The number of strings (65)  
+!   should not be changed unless you know what you are doing.
+
+65 STRINGS LENGTH 12 header "MACT" longname "Activity aggregation mapping";
+pdr          ! pdr
+wht          ! wht
+gro          ! gro
+v_f          ! v_f
+osd          ! osd
+c_b          ! c_b
+pfb          ! pfb
+ocr          ! ocr
+ctl          ! ctl
+oap          ! oap
+rmk          ! rmk
+wol          ! wol
+frs          ! frs
+fsh          ! fsh
+coa          ! coa
+oil          ! oil
+gas          ! gas
+oxt          ! oxt
+cmt          ! cmt
+omt          ! omt
+vol          ! vol
+mil          ! mil
+pcr          ! pcr
+sgr          ! sgr
+ofd          ! ofd
+b_t          ! b_t
+tex          ! tex
+wap          ! wap
+lea          ! lea
+lum          ! lum
+ppp          ! ppp
+p_c          ! p_c
+chm          ! chm
+bph          ! bph
+rpp          ! rpp
+nmm          ! nmm
+i_s          ! i_s
+nfm          ! nfm
+fmp          ! fmp
+ele          ! ele
+eeq          ! eeq
+ome          ! ome
+mvh          ! mvh
+otn          ! otn
+omf          ! omf
+ely          ! ely
+gdt          ! gdt
+wtr          ! wtr
+cns          ! cns
+trd          ! trd
+afs          ! afs
+otp          ! otp
+wtp          ! wtp
+atp          ! atp
+whs          ! whs
+cmn          ! cmn
+ofi          ! ofi
+ins          ! ins
+rsa          ! rsa
+obs          ! obs
+ros          ! ros
+osg          ! osg
+edu          ! edu
+hht          ! hht
+dwe          ! dwe
+
+! 5. AGGREGATED REGIONS
+!  
+!   In this section, the user fills in:
+!  
+!       a) Number of aggregated regions (XX STRINGS)   
+!       b) names   
+!       c) (optional) explanatory text to the right of!   
+!  
+!    Please note that in this section additional lines 
+!    may be added as needed and unused lines should be 
+!    removed.  
+
+15 STRINGS LENGTH 12 header "AREG" longname "Set REG regions";
+USA
+China
+ROW
+Canada
+Mexico
+FTROW
+Japan
+EU
+UK
+Vietnam
+Korea
+Taiwan
+India
+Brazil
+Switzerland
+
+! 6. REGIONAL AGGREGATION MAPPING  
+!  
+!  In this section, the user fills in the short
+!  name for the aggregated region to which each
+!  of the GTAP regions belong. The number of   
+!  strings should not be changed unless you   
+!  know what you are doing. 
+
+163 STRINGS LENGTH 12 header "MREG" longname "Regional aggregation mapping";
+FTROW        ! aus
+ROW          ! nzl
+ROW          ! xoc
+China        ! chn
+China        ! hkg
+Japan        ! jpn
+Korea        ! kor
+ROW          ! mng
+Taiwan       ! twn
+ROW          ! xea
+ROW          ! brn
+ROW          ! khm
+ROW          ! idn
+ROW          ! lao
+ROW          ! mys
+ROW          ! phl
+FTROW        ! sgp
+ROW          ! tha
+Vietnam      ! vnm
+ROW          ! xse
+ROW          ! afg
+ROW          ! bgd
+India        ! ind
+ROW          ! npl
+ROW          ! pak
+ROW          ! lka
+ROW          ! xsa
+Canada       ! can
+USA          ! usa
+Mexico       ! mex
+ROW          ! xna
+ROW          ! arg
+ROW          ! bol
+Brazil       ! bra
+FTROW        ! chl
+FTROW        ! col
+ROW          ! ecu
+ROW          ! pry
+FTROW        ! per
+ROW          ! ury
+ROW          ! ven
+ROW          ! xsm
+FTROW        ! cri
+FTROW        ! gtm
+FTROW        ! hnd
+FTROW        ! nic
+FTROW        ! pan
+FTROW        ! slv
+ROW          ! xca
+FTROW        ! dom
+ROW          ! hti
+ROW          ! jam
+ROW          ! pri
+ROW          ! tto
+ROW          ! xcb
+EU           ! aut
+EU           ! bel
+EU           ! bgr
+EU           ! hrv
+EU           ! cyp
+EU           ! cze
+EU           ! dnk
+EU           ! est
+EU           ! fin
+EU           ! fra
+EU           ! deu
+EU           ! grc
+EU           ! hun
+EU           ! irl
+EU           ! ita
+EU           ! lva
+EU           ! ltu
+EU           ! lux
+EU           ! mlt
+EU           ! nld
+EU           ! pol
+EU           ! prt
+EU           ! rou
+EU           ! svk
+EU           ! svn
+EU           ! esp
+EU           ! swe
+UK           ! gbr
+Switzerland  ! che
+ROW          ! nor
+ROW          ! xef
+ROW          ! alb
+ROW          ! srb
+ROW          ! blr
+ROW          ! rus
+ROW          ! ukr
+ROW          ! xee
+ROW          ! xer
+ROW          ! kaz
+ROW          ! kgz
+ROW          ! tjk
+ROW          ! uzb
+ROW          ! xsu
+ROW          ! arm
+ROW          ! aze
+ROW          ! geo
+FTROW        ! bhr
+ROW          ! irn
+ROW          ! irq
+FTROW        ! isr
+FTROW        ! jor
+ROW          ! kwt
+ROW          ! lbn
+FTROW        ! omn
+ROW          ! pse
+ROW          ! qat
+ROW          ! sau
+ROW          ! syr
+ROW          ! tur
+ROW          ! are
+ROW          ! xws
+ROW          ! dza
+ROW          ! egy
+FTROW        ! mar
+ROW          ! tun
+ROW          ! xnf
+ROW          ! ben
+ROW          ! bfa
+ROW          ! cmr
+ROW          ! civ
+ROW          ! gha
+ROW          ! gin
+ROW          ! mli
+ROW          ! mrt
+ROW          ! ner
+ROW          ! nga
+ROW          ! sen
+ROW          ! tgo
+ROW          ! xwf
+ROW          ! ago
+ROW          ! caf
+ROW          ! tcd
+ROW          ! cog
+ROW          ! cod
+ROW          ! gnq
+ROW          ! gab
+ROW          ! stp
+ROW          ! bdi
+ROW          ! com
+ROW          ! eth
+ROW          ! ken
+ROW          ! mdg
+ROW          ! mwi
+ROW          ! mus
+ROW          ! moz
+ROW          ! rwa
+ROW          ! sdn
+ROW          ! tza
+ROW          ! uga
+ROW          ! zmb
+ROW          ! zwe
+ROW          ! xec
+ROW          ! bwa
+ROW          ! swz
+ROW          ! nam
+ROW          ! zaf
+ROW          ! xsc
+ROW          ! xtw
+
+! 7. AGGREGATED ENDOWMENTS 
+!  
+!   In this section, the default endowment aggregation for GTAP
+!   version 5 has been specified. Users may change the aggregation 
+!   following these rules: 
+!  
+!       a) Additional lines may be added as needed and unused lines
+!          should be removed.  
+!       b) If the aggregated database is to be used with the GTAP  
+!          model, one of the aggregated endowment names should be  
+!          "capital", since this plays a key role in the model.
+!       c) Specify the classification of the aggregated factor,
+!          whether sluggish or mobile. There should be at least one
+!          sluggish and at least one mobile factor.
+!       d) Specify a value for the elasticity of transformation,   
+!          "ETRAE".  A number must be given for all endowments,
+!          mobile or sluggish, though its value matters only for   
+!          the sluggish endowments.
+
+8 STRINGS LENGTH 12 header "AEND" longname "AEND Aggregate endowment";
+Land         !Land
+tech_aspros  !Technicians/AssocProfessional
+clerks       !Clerks
+service_shop !Service/Shop workers
+off_mgr_pros !Officials and Managers
+ag_othlowsk  !Agricultural and Unskilled
+Capital      !Capital
+NatlRes      !Natural Resources
+
+6 STRINGS LENGTH 12 header "AMEN" longname "AMEN Aggregate mobile endowments";
+tech_aspros  !Technicians/AssocProfessional
+clerks       !Clerks
+service_shop !Service/Shop workers
+off_mgr_pros !Officials and Managers
+ag_othlowsk  !Agricultural and Unskilled
+Capital      !Capital
+
+5 STRINGS LENGTH 12 header "ALEN" longname "ALEN Aggregate labor endowments";
+tech_aspros  !Technicians/AssocProfessional
+clerks       !Clerks
+service_shop !Service/Shop workers
+off_mgr_pros !Officials and Managers
+ag_othlowsk  !Agricultural and Unskilled
+
+1 STRINGS LENGTH 12 header "ACEN" longname "ACEN Aggregate capital endowment";
+Capital      ! Capital
+
+1 STRINGS LENGTH 12 header "ASEN" longname "ASEN Aggregate sluggish endowment";
+Land         ! Land
+
+! Do not change the next two lines defining the sector-specific endowment
+1 STRINGS LENGTH 12 header "AFEN" longname "AFEN Aggregate sector-specific endowment";
+NatlRes       ! NatlRes
+
+! END: Do not change
+
+ ! 8. ENDOWMENT AGGREGATION MAPPING
+ !  In this section, the user fills in the short
+ !  name for the aggregated endowment to which each
+ !  of the GTAP endowments belong. The number of strings (5)
+ !  shouldnt be changed unless you know what youre doing.
+ !
+ !Sample line follows:
+ !land   !  LAN   Land
+
+8 STRINGS LENGTH 12 header "MEND" longname "Endowment aggregation mapping";
+Land         !Land
+tech_aspros  !Technicians/AssocProfessional
+clerks       !Clerks
+service_shop !Service/Shop workers
+off_mgr_pros !Officials and Managers
+ag_othlowsk  !Agricultural and Unskilled
+Capital      !Capital
+NatlRes      !Natural Resources
+
+6 STRINGS LENGTH 12 header "MMEN" longname "Mobile endowment aggregation mapping";
+tech_aspros  !Technicians/AssocProfessional
+clerks       !Clerks
+service_shop !Service/Shop workers
+off_mgr_pros !Officials and Managers
+ag_othlowsk  !Agricultural and Unskilled
+Capital      !Capital
+
+5 STRINGS LENGTH 12 header "MLEN" longname "Labor endowment aggregation mapping";
+tech_aspros  !Technicians/AssocProfessional
+clerks       !Clerks
+service_shop !Service/Shop workers
+off_mgr_pros !Officials and Managers
+ag_othlowsk  !Agricultural and Unskilled
+
+1 STRINGS LENGTH 12 header "MCEN" longname "ACEN Aggregate capital endowment mapping";
+Capital      ! Capital
+
+1 STRINGS LENGTH 12 header "MSEN" longname "AMEN Aggregate sluggish endowment mapping";
+Land         ! Land
+
+! Do not change the next two lines defining the mapping for sector-specific endowment
+1 STRINGS LENGTH 12 header "MFEN" longname "MFEN Aggregate sector-specific endowment";
+NatlRes       ! NatRes
+
+! END: Do not change
+
+ ! 9. Parameter values
+ !    Specify a value for the:
+ !       a) Specify a value for the elasticity of transformation,
+ !          "ETRAE".  A number must be given for all endowments,
+ !          mobile, sluggish or sector-specific factor, though
+ !             value for ETRAE matters only for the sluggish endowment(s).
+ !        (B) supply elasticity for labor and sluggish factors "ESPS".
+ !             A number must be given for labor and sluggish endowment only.
+ !        (C) supply elasticity for sluggish factor "ESPF".
+ !             A number must be given for the fixed endowment only.
+
+8 real header "ETRE" longname "Value of ETRAE for endowments";
+-1.000000 ! Land            (sluggish)
+-2.000000 ! tech_aspros     (mobile)
+-2.000000 ! clerks          (mobile)
+-2.000000 ! service_shop    (mobile)
+-2.000000 ! off_mgr_pros    (mobile)
+-2.000000 ! ag_othlowsk     (mobile)
+-2.000000 ! Capital         (mobile)
+-0.000001 ! NatRes          (sector-specific)
+
+1 real header "ESPF" longname "Value of ESPF for fixed factor";
+0.5 ! NatRes
+
+6 real header "ESMS" longname "Value of ESMS for mobile and sluggish endowments (except capital)";
+0.5 ! tech_aspros     (mobile)
+0.5 ! clerks          (mobile)
+0.5 ! service_shop    (mobile)
+0.5 ! off_mgr_pros    (mobile)
+0.5 ! ag_othlowsk     (mobile)
+0.5 ! Land
+
+ ! END OF FILE
