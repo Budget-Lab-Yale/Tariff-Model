@@ -1,0 +1,48 @@
+# =============================================================================
+# Model Parameters: cuca_copper  (PRELIMINARY, 2026-12-31)
+# =============================================================================
+# Refined copper at 15% only.
+#
+# One of five scenarios on one tracker vintage, built from tariff-rate-tracker
+# master 0d8df8c plus the uncommitted Canadian auto changes, into a personal scratch root; reached only through
+# TARIFF_RATE_TRACKER_ROOT. Retaliation, eta and alpha are those of
+# tracker_actual_2026-11-25-12: the calibration window ends 2026-03, before any
+# December 2026 tracker change takes effect.
+
+rate_panel:
+  vintage: '2026-12-31-22'
+  tracker_scenario: 'copper_only'
+  baseline_date: '2025-01-01'
+  interval_end: 'inclusive'
+
+# Policy state solved in GTAP: both duties in force, before the copper step of
+# 2028-01-01. The same date in every scenario of the set.
+gtap_reference_date: '2027-04-01'
+
+gtap:
+  include_retaliation: true
+
+refund_2026: 166.0
+
+noncompliance:
+  eta_file: 'tracker_actual_2026-11-01-13/eta_by_partner_gtap.csv'
+
+substitution:
+  alpha_file: 'tracker_actual_2026-11-01-13_tms_power/alpha/alpha_parameters.csv'  # re-fitted on power-of-tariff tms shocks (PR #21)
+  commodity_passthrough_file: 'resources/calibration/gtap_commodity_sectors.csv'
+
+calibration:
+  include_retaliation: false
+  window_start: '2025-06'
+  window_end: '2026-02'
+  months:
+    - '2025-06'
+    - '2025-07'
+    - '2025-08'
+    - '2025-09'
+    - '2025-10'
+    - '2025-11'
+    - '2025-12'
+    - '2026-01'
+    - '2026-02'
+    - '2026-03'
